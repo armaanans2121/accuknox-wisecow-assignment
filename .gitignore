@@ -1,2 +1,5 @@
 wisecow.key
 *.pem
+actions-runner/
+.github/workflows/docker-build-push.yml.backup
+assignment-2/*.log
