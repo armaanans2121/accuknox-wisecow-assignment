@@ -1,5 +1,5 @@
 
-name: Build and Push Wisecow Docker Image
+name: Wisecow CI/CD Pipeline
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Continuous Integration: Build and push Docker image
   build-and-push:
     runs-on: ubuntu-latest
 
@@ -32,3 +33,29 @@ jobs:
           tags: |
             arman2121/wisecow:latest
             arman2121/wisecow:v2
+            arman2121/wisecow:${{ github.sha }}
+
+  # Continuous Deployment: Deploy image to K3s
+  deploy:
+    name: Deploy to Kubernetes
+    needs: build-and-push
+    runs-on: self-hosted
+
+    env:
+      KUBECONFIG: /home/ubuntu/.kube/config
+
+    steps:
+      - name: Verify Kubernetes Connection
+        run: kubectl get nodes
+
+      - name: Deploy Updated Image
+        run: |
+          kubectl set image deployment/wisecow \
+            wisecow=arman2121/wisecow:${{ github.sha }}
+
+      - name: Wait for Deployment
+        run: |
+          kubectl rollout status deployment/wisecow --timeout=180s
+
+      - name: Verify Deployment
+        run: kubectl get pods -o wide
